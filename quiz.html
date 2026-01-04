@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPortal | Professional Assessment 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --brand: #2563eb;
+            --brand-hover: #1d4ed8;
+            --bg-body: #f1f5f9;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --success: #10b981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body { background-color: var(--bg-body); color: var(--text-dark); line-height: 1.5; }
+
+        /* Navigation Styles */
+        nav {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo { font-weight: 700; font-size: 1.25rem; color: var(--brand); letter-spacing: -0.5px; }
+
+        /* Layout Views */
+        .view { display: none; padding: 2rem; max-width: 1000px; margin: 0 auto; min-height: calc(100vh - 70px); }
+        .view.active { display: block; animation: fadeIn 0.4s ease-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Professional Cards */
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+            display: inline-block;
+        }
+
+        .btn-primary { background: var(--brand); color: white; }
+        .btn-primary:hover { background: var(--brand-hover); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-dark); }
+        .btn-outline:hover { background: var(--bg-body); }
+
+        /* Auth Screen */
+        .auth-container { max-width: 400px; margin: 5rem auto; text-align: center; }
+        .form-group { text-align: left; margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem; }
+        input { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+
+        /* Dashboard */
+        .hero { text-align: center; margin-bottom: 3rem; }
+        .hero h1 { font-size: 2.25rem; margin-bottom: 0.5rem; }
+        .quote-box { background: #eff6ff; padding: 1rem; border-radius: 8px; color: var(--brand); font-style: italic; display: inline-block; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
+        .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+        
+        .quiz-item {
+            background: var(--white);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .quiz-item:hover { border-color: var(--brand); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+
+        /* Quiz UI */
+        .progress-container { width: 100%; height: 8px; background: var(--border); border-radius: 4px; margin-bottom: 2rem; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--brand); width: 0%; transition: 0.3s; }
+        .option-btn {
+            width: 100%; text-align: left; padding: 1rem; margin-bottom: 0.75rem;
+            background: var(--white); border: 1px solid var(--border); border-radius: 8px;
+            cursor: pointer; font-size: 1rem;
+        }
+        .option-btn:hover { border-color: var(--brand); background: #f8fafc; }
+
+        /* Result Styles */
+        .result-header { text-align: center; margin-bottom: 2rem; }
+        .score-circle { 
+            width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--success);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: 800; margin: 1rem auto; color: var(--success);
+        }
+        .review-item { padding: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+        .review-item p { margin: 0.25rem 0; }
+
+        /* Notifications */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; background: var(--text-dark); color: white;
+            padding: 1rem 1.5rem; border-radius: 8px; font-weight: 500; display: none; z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast">Successfully Registered!</div>
+
+    <nav id="navbar" style="display: none;">
+        <div class="logo">EduPortal 2026</div>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <span id="display-name" style="font-weight: 500;"></span>
+            <button onclick="logout()" class="btn btn-outline">Logout</button>
+        </div>
+    </nav>
+
+    <div id="view-auth" class="view active">
+        <div class="auth-container card">
+            <h2 id="auth-heading">Create Account</h2>
+            <p id="auth-sub" style="color: var(--text-light); margin-bottom: 2rem;">Join thousands of professional learners.</p>
+            
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="username" placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="••••••••">
+            </div>
+
+            <button onclick="handleAuth()" id="auth-main-btn" class="btn btn-primary" style="width: 100%;">Create Account</button>
+            <p style="margin-top: 1.5rem; font-size: 0.875rem;">
+                <span id="auth-toggle-msg">Already have an account?</span>
+                <a href="javascript:void(0)" onclick="toggleAuthMode()" id="auth-toggle-link" style="color: var(--brand); text-decoration: none; font-weight: 600;">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="view-home" class="view">
+        <header class="hero">
+            <h1>Welcome to 2026! 🎆</h1>
+            <div class="quote-box">
+                <span id="daily-quote">"Your growth is limited only by your dedication."</span>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <main>
+                <h3 style="margin-bottom: 1.5rem;">Professional Fields</h3>
+                <div id="quiz-options" class="quiz-grid">
+                    </div>
+            </main>
+
+            <aside>
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <h4 style="margin-bottom: 1rem;">Leaderboard</h4>
+                    <div id="score-history" style="font-size: 0.875rem;">No scores recorded yet.</div>
+                </div>
+                <div class="card">
+                    <h4 style="margin-bottom: 1rem;">My Certificates</h4>
+                    <div id="cert-list" style="font-size: 0.875rem;">Complete a quiz to earn one.</div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="view-quiz" class="view">
+        <div class="card" style="max-width: 700px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 id="quiz-title">Field Name</h2>
+                <span id="motivation-chip" style="background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;"></span>
+            </div>
+            <div class="progress-container">
+                <div id="bar" class="progress-bar"></div>
+            </div>
+            <h3 id="question-text" style="margin-bottom: 2rem;"></h3>
+            <div id="options-box"></div>
+        </div>
+    </div>
+
+    <div id="view-results" class="view">
+        <div class="card" style="max-width: 600px; margin: 0 auto; text-align: center;">
+            <div class="result-header">
+                <h1>You are Great! 🌟</h1>
+                <div class="score-circle" id="score-val">0/0</div>
+                <p style="color: var(--text-light);">You have successfully completed the assessment.</p>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center; margin-bottom: 2rem;">
+                <button onclick="downloadResultsPDF()" class="btn btn-primary">Download PDF Report</button>
+                <button onclick="goHome()" class="btn btn-outline">Dashboard</button>
+            </div>
+
+            <div style="text-align: left; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                <h4 style="margin-bottom: 1rem;">Detailed Review</h4>
+                <div id="detailed-review"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const QUIZZES = {
+            "Information Technology": [
+                { q: "What does 'URL' stand for?", a: "Uniform Resource Locator", opts: ["Universal Radio Link", "Uniform Resource Locator", "United Registry List"] },
+                { q: "Which protocol is secure for web browsing?", a: "HTTPS", opts: ["HTTP", "HTTPS", "FTP"] },
+                { q: "Founder of SpaceX and Tesla?", a: "Elon Musk", opts: ["Steve Jobs", "Elon Musk", "Jeff Bezos"] }
+            ],
+            "Business Management": [
+                { q: "What does 'ROI' stand for?", a: "Return on Investment", opts: ["Risk of Inflation", "Return on Investment", "Rate of Interest"] },
+                { q: "A SWOT analysis includes Strengths, Weaknesses, Opportunities, and?", a: "Threats", opts: ["Teams", "Threats", "Timing"] }
+            ],
+            "General Science": [
+                { q: "What is the chemical symbol for Gold?", a: "Au", opts: ["Ag", "Au", "Fe"] },
+                { q: "Largest planet in our solar system?", a: "Jupiter", opts: ["Jupiter", "Saturn", "Neptune"] }
+            ]
+        };
+
+        const QUOTES = [
+            "Believe in yourself and you're halfway there.",
+            "Success is the result of preparation and hard work.",
+            "Every expert was once a beginner.",
+            "Focus on being productive instead of busy."
+        ];
+
+        // --- APP STATE ---
+        let app = {
+            user: null,
+            isLogin: false,
+            currentQuiz: [],
+            currentFieldName: "",
+            currentIndex: 0,
+            userAnswers: []
+        };
+
+        // --- AUTH FUNCTIONS ---
+        function toggleAuthMode() {
+            app.isLogin = !app.isLogin;
+            document.getElementById('auth-heading').innerText = app.isLogin ? "Login" : "Create Account";
+            document.getElementById('auth-main-btn').innerText = app.isLogin ? "Login" : "Create Account";
+            document.getElementById('auth-toggle-msg').innerText = app.isLogin ? "Don't have an account?" : "Already have an account?";
+            document.getElementById('auth-toggle-link').innerText = app.isLogin ? "Sign up" : "Login";
+        }
+
+        function handleAuth() {
+            const name = document.getElementById('username').value;
+            if(!name) return alert("Please fill details");
+
+            if(!app.isLogin) {
+                showToast("Account Created Successfully! Redirecting to login...");
+                setTimeout(toggleAuthMode, 1500);
+            } else {
+                app.user = name;
+                document.getElementById('display-name').innerText = `Hello, ${name}`;
+                document.getElementById('navbar').style.display = 'flex';
+                initDashboard();
+                showView('view-home');
+            }
+        }
+
+        // --- DASHBOARD ---
+        function initDashboard() {
+            const grid = document.getElementById('quiz-options');
+            grid.innerHTML = Object.keys(QUIZZES).map(key => `
+                <div class="quiz-item" onclick="startQuiz('${key}')">
+                    <h4 style="margin-bottom:0.5rem">${key}</h4>
+                    <p style="font-size:0.8rem; color:var(--text-light)">3 Questions • Intermediate</p>
+                </div>
+            `).join('');
+            
+            document.getElementById('daily-quote').innerText = `"${QUOTES[Math.floor(Math.random()*QUOTES.length)]}"`;
+            updateHistory();
+        }
+
+        // --- QUIZ CORE ---
+        function startQuiz(field) {
+            app.currentFieldName = field;
+            app.currentQuiz = QUIZZES[field];
+            app.currentIndex = 0;
+            app.userAnswers = [];
+            
+            document.getElementById('quiz-title').innerText = field;
+            document.getElementById('motivation-chip').innerText = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+            
+            renderQuestion();
+            showView('view-quiz');
+        }
+
+        function renderQuestion() {
+            const data = app.currentQuiz[app.currentIndex];
+            document.getElementById('question-text').innerText = data.q;
+            document.getElementById('bar').style.width = `${((app.currentIndex) / app.currentQuiz.length) * 100}%`;
+
+            const box = document.getElementById('options-box');
+            box.innerHTML = data.opts.map(o => `
+                <button class="option-btn" onclick="submitAns('${o}')">${o}</button>
+            `).join('');
+        }
+
+        function submitAns(val) {
+            app.userAnswers.push({
+                q: app.currentQuiz[app.currentIndex].q,
+                selected: val,
+                correct: app.currentQuiz[app.currentIndex].a
+            });
+
+            if(app.currentIndex < app.currentQuiz.length - 1) {
+                app.currentIndex++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            const score = app.userAnswers.filter(x => x.selected === x.correct).length;
+            const total = app.currentQuiz.length;
+            
+            document.getElementById('score-val').innerText = `${score}/${total}`;
+            
+            // Show review
+            document.getElementById('detailed-review').innerHTML = app.userAnswers.map(ans => `
+                <div class="review-item">
+                    <p><strong>Question:</strong> ${ans.q}</p>
+                    <p style="color: ${ans.selected === ans.correct ? 'var(--success)' : '#ef4444'}">
+                        Your Answer: ${ans.selected} ${ans.selected === ans.correct ? '✓' : '(Correct: ' + ans.correct + ')'}
+                    </p>
+                </div>
+            `).join('');
+
+            // Save Score
+            let history = JSON.parse(localStorage.getItem('scores') || '[]');
+            history.push({ name: app.user, field: app.currentFieldName, score: score, total: total, date: '2026' });
+            localStorage.setItem('scores', JSON.stringify(history));
+
+            showView('view-results');
+        }
+
+        // --- UTILS ---
+        function showView(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
+        }
+
+        function updateHistory() {
+            let history = JSON.parse(localStorage.getItem('scores') || '[]');
+            const board = document.getElementById('score-history');
+            const certs = document.getElementById('cert-list');
+
+            if(history.length > 0) {
+                board.innerHTML = history.slice(-3).reverse().map(h => `
+                    <div style="margin-bottom:0.5rem">${h.field}: ${h.score}/${h.total}</div>
+                `).join('');
+
+                certs.innerHTML = history.filter(h => h.name === app.user).map(h => `
+                    <div style="color:var(--brand); margin-bottom:0.4rem">📜 Certified: ${h.field}</div>
+                `).join('');
+            }
+        }
+
+        function downloadResultsPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(22);
+            doc.text("Official Performance Report", 20, 20);
+            doc.setFontSize(14);
+            doc.text(`User: ${app.user}`, 20, 40);
+            doc.text(`Field: ${app.currentFieldName}`, 20, 50);
+            doc.text(`Score: ${document.getElementById('score-val').innerText}`, 20, 60);
+            
+            doc.text("Review:", 20, 80);
+            app.userAnswers.forEach((ans, i) => {
+                doc.text(`${i+1}. ${ans.q}`, 20, 90 + (i*10));
+            });
+            doc.save("Result_Report.pdf");
+        }
+
+        function goHome() { showView('view-home'); updateHistory(); }
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>
